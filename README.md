@@ -1,0 +1,147 @@
+# ANDOR retrieval experiments
+
+Code and compact result tables for *Retrieval Needs Multivectors: An Exponential
+Separation*. ANDOR is a controlled shopping retrieval benchmark with mandatory
+categories combined by AND and acceptable values within each category combined
+by OR.
+
+The repository compares single-vector and multi-vector retrieval as query width
+increases while holding the corpus, query category skeletons, and test relevance
+cardinality fixed.
+
+## Installation
+
+Use Python 3.12 and an isolated environment:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
+For a CPU-only environment, install the matching CPU wheels first; skip this
+step for the normal GPU installation:
+
+```bash
+python -m pip install --index-url https://download.pytorch.org/whl/cpu \
+  torch==2.9.0 torchvision==0.24.0
+```
+
+Then install and check the requirements:
+
+```bash
+python -m pip install -r requirements.txt
+python -m pip check
+```
+
+`requirements.txt` pins the tested runtime, including the trainer and Jina v4
+adapter/processor dependencies. It is not a reconstruction of the original
+paper environment. The command examples below assume this environment is active.
+
+## Running the generators
+
+The named-query generators require a local copy of the full LIMIT corpus JSONL
+as the shopper-name source. The generators do not download it. Set its path once:
+
+```bash
+export LIMIT_CORPUS=/path/to/limit/corpus.jsonl
+```
+
+To run the full generator:
+
+```bash
+python datasets/generate_width_sweep.py --limit-corpus "$LIMIT_CORPUS"
+```
+
+For a fast generation and invariant check:
+
+```bash
+python datasets/generate_width_sweep.py \
+  --limit-corpus "$LIMIT_CORPUS" \
+  --smoke --out /tmp/andor-width-sweep-smoke
+```
+
+See [datasets/README.md](datasets/README.md) for generator options and validation.
+
+### Shopper-name provenance
+
+See [the dataset documentation](datasets/README.md#shopper-name-provenance) for
+the local-corpus extraction and unchanged name mapping, and [NOTICE.md](NOTICE.md)
+for third-party attribution. No name-component tables are embedded in the
+generator source.
+
+## Paper workflow
+
+Prepare both hard-negative row families used by the paper. The two-positive
+family is used by the dense and joint-Jina runs; the one-positive family is used
+by GTE ModernColBERT and separately trained Jina MV:
+
+```bash
+bash experiments/prepare_width_sweep_hardneg_kd.sh
+```
+
+Run the five training widths for Qwen, Snowflake, and GTE ModernColBERT:
+
+```bash
+bash experiments/run_qwen06b_hardneg_width_sweep_5gpu.sh
+bash experiments/run_snowflake_hardneg_width_sweep_5gpu.sh
+bash experiments/run_colbert_original_recipe_width_sweep_5gpu.sh
+```
+
+Run one Jina representation and training width per job. Repeat for widths
+`mean_5_5` through `mean_9_5`:
+
+```bash
+bash experiments/run_jina_width_training.sh joint mean_5_5 0,1,2,3
+bash experiments/run_jina_width_training.sh single mean_5_5 0,1,2,3
+bash experiments/run_jina_width_training.sh multi mean_5_5 0,1,2,3
+```
+
+Evaluate saved checkpoints with the family wrappers in `experiments/eval_*` or
+call `experiments/eval_width_sweep_family_checkpoints.sh` with `EVAL_FAMILY` set
+to `qwen`, `snowflake`, `colbert`, `jina_sv`, or `jina_mv`.
+
+Remote OpenAI and Cohere embeddings are prepared with
+`experiments/embed_width_sweep_apis.sh` and evaluated with:
+
+```bash
+bash experiments/eval_width_sweep_embeddings.sh openai
+bash experiments/eval_width_sweep_embeddings.sh cohere
+```
+
+The compact final tables are tracked in [results/reports](results/reports).
+Regenerate the paper and appendix plots with:
+
+```bash
+python eval/plot_width_sweep_reports.py
+```
+
+## Repository layout
+
+- `datasets/`: vocabulary, rendering, exact relevance, generation, validation
+- `models/`: model adapters and API embedding clients
+- `training/`: grouped-data builders, losses, and trainers
+- `eval/`: streaming evaluation, precomputed evaluation, and plotting
+- `experiments/`: paper experiment launchers
+- `results/reports/`: compact committed result tables
+
+Generated datasets, embeddings, rankings, checkpoints, plots, and local Python
+environments remain ignored.
+
+## Verification and release status
+
+The pinned requirements were installed in a clean Python 3.12 environment and
+checked with CPU PyTorch wheels. Verification covered generator validation,
+hard-negative preparation, numerical losses and ranking, stored-embedding
+evaluation, plotting, and one-step dense/ColBERT training plus save/reload and
+retrieval using a tiny local BERT model. API clients and Jina dependencies passed
+import checks. Full pretrained Jina execution, CUDA/distributed runs, and live
+OpenAI/Cohere requests were not tested; those require model weights, compatible
+hardware, and credentials. Jina training requires CUDA.
+
+Code release and the software license are pending CELA approval. The
+third-party attribution in [NOTICE.md](NOTICE.md) does not license the original
+ANDOR code. Exact model revisions and the paper environment lock still need to
+be recorded before archival release.
+
+See [SUPPORT.md](SUPPORT.md), [SECURITY.md](SECURITY.md), and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for project participation and reporting.
