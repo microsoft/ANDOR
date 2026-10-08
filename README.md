@@ -16,6 +16,7 @@ Use Python 3.12 and an isolated environment:
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade 'pip>=26.2'
 ```
 
 For a CPU-only environment, install the matching CPU wheels first; skip this
@@ -36,6 +37,11 @@ python -m pip check
 `requirements.txt` pins the tested runtime, including the trainer and Jina v4
 adapter/processor dependencies. It is not a reconstruction of the original
 paper environment. The command examples below assume this environment is active.
+
+The dependency stack still has known vulnerabilities blocked by PyLate's upstream
+version constraints. See [the dependency security review](DEPENDENCY_SECURITY.md)
+for affected packages, tested mitigations, and unresolved work. Do not load
+untrusted model repositories, local model directories, or checkpoints.
 
 ## Running the generators
 
