@@ -10,7 +10,7 @@ embeddings to disk:
   * ``dense``   -> single-vector dot-product (cosine when normalized).
                    Backend: SentenceTransformer (e.g. Qwen3-Embedding, Jina v5).
   * ``colbert`` -> multi-vector late-interaction MaxSim.
-                   Backend: pylate ``models.ColBERT`` (e.g. GTE-ModernColBERT).
+                   Backend: ``models/colbert.py`` (e.g. GTE-ModernColBERT).
   * ``jina_v4_sv`` -> official normalized 2048-D mean-pooled output.
   * ``jina_v4_mv`` -> official normalized 128-D token output with MaxSim.
   * ``jina_mv`` -> generic multi-vector MaxSim over a single-vector model's raw
@@ -237,17 +237,9 @@ def encode_dense(model, texts: list[str], *, batch_size: int, max_length: int,
 
 def encode_colbert(model, texts: list[str], *, is_query: bool, batch_size: int,
                    device: str) -> list[torch.Tensor]:
-    """pylate ColBERT multi-vector encoding -> list of (T, D) tensors."""
+    """ColBERT multi-vector encoding -> list of (T, D) tensors."""
     with torch.inference_mode():
-        embeddings = model.encode(
-            texts,
-            is_query=is_query,
-            batch_size=batch_size,
-            show_progress_bar=False,
-            convert_to_numpy=False,
-            device=device,
-        )
-    return [emb if torch.is_tensor(emb) else torch.as_tensor(emb) for emb in embeddings]
+        return model.encode(texts, is_query=is_query, batch_size=batch_size, device=device)
 
 
 def encode_jina_mv(model, texts: list[str], *, batch_size: int, max_length: int,

@@ -71,9 +71,6 @@ class GroupedRetrievalLoss(nn.Module):
             )
             scores = torch.einsum("bd,bcd->bc", queries, documents)
         else:
-            from pylate.losses.contrastive import extract_skiplist_mask
-            from pylate.scores import colbert_kd_scores
-
             embeddings = [
                 F.normalize(self.model(value)["token_embeddings"], dim=-1)
                 for value in features
@@ -86,7 +83,10 @@ class GroupedRetrievalLoss(nn.Module):
             batch_size = len(queries)
             assert len(documents) == batch_size * self.candidates
             model = self.model if hasattr(self.model, "skiplist") else self.model.module
-            masks = extract_skiplist_mask(features, skiplist=model.skiplist)
+            masks = [features[0]["attention_mask"].bool()] + [
+                model.skiplist_mask(value["input_ids"]) & value["attention_mask"].bool()
+                for value in features[1:]
+            ]
             query_masks = masks[query_index]
             document_masks = masks[document_index].reshape(
                 batch_size, self.candidates, masks[document_index].size(1)
@@ -97,13 +97,10 @@ class GroupedRetrievalLoss(nn.Module):
                 documents.size(1),
                 documents.size(2),
             )
-            query_mask = None if model.do_query_expansion else query_masks
-            scores = colbert_kd_scores(
-                queries_embeddings=queries,
-                documents_embeddings=documents,
-                queries_mask=query_mask,
-                documents_mask=document_masks,
-            )
+            scores = torch.einsum("ash,abth->abst", queries, documents)
+            if not model.do_query_expansion:
+                scores = scores * query_masks.unsqueeze(1).unsqueeze(3)
+            scores = (scores * document_masks.unsqueeze(2)).max(dim=-1).values.sum(dim=-1)
             if self.normalize_colbert_scores:
                 query_lengths = (
                     scores.new_full((batch_size, 1), queries.size(1))

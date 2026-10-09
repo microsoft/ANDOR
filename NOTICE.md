@@ -119,3 +119,36 @@ subject to its own license and terms.
 - Snowflake Arctic Embed L v2 (Snowflake)
 - Cohere Embed v4 (Cohere)
 - OpenAI text-embedding-3-large (OpenAI)
+
+## PyLate: adapted ColBERT code
+
+`models/colbert.py`, the ColBERT masks and scores in `training/losses.py`, and
+the ColBERT batch collator in `training/finetune.py` are adapted from
+[PyLate](https://github.com/lightonai/pylate) 1.4.0 by LightOn. ANDOR changed the
+code to run on newer PyTorch, Transformers, and Sentence Transformers releases
+and kept only the loading, tokenization, encoding, and scoring paths it uses.
+PyLate is distributed under the following license:
+
+```
+MIT License
+
+Copyright (c) 2024 LightOn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

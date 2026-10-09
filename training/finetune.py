@@ -2,7 +2,6 @@
 """Fine-tune dense or ColBERT retrievers on grouped KD rows."""
 
 import argparse
-import json
 import os
 import shutil
 import sys
@@ -71,25 +70,36 @@ class DenseCollator:
         return batch
 
 
+class ColBERTCollator:
+    def __init__(self, model, queries, documents, candidates):
+        self.model = model
+        self.queries = queries
+        self.documents = documents
+        self.candidates = candidates
+        self.valid_label_columns = []
+
+    def __call__(self, rows):
+        query_texts = [self.queries[str(row["query_id"])] for row in rows]
+        document_texts = [
+            self.documents[str(document_id)]
+            for row in rows
+            for document_id in row["document_ids"][: self.candidates]
+        ]
+        batch = {"return_loss": True}
+        for name, texts, is_query in (
+            ("query", query_texts, True),
+            ("documents", document_texts, False),
+        ):
+            for key, value in self.model.tokenize(texts, is_query=is_query, pad=True).items():
+                batch[f"{name}_{key}"] = value
+        return batch
+
+
 def load_texts(dataset, id_column):
     return {
         str(identifier): text
         for identifier, text in zip(dataset[id_column], dataset["text"])
     }
-
-
-def sanitize_colbert(path: Path) -> None:
-    for config_path in path.glob("*_Dense/config.json"):
-        config = json.loads(config_path.read_text())
-        for key in ("module_input_name", "module_output_name"):
-            config.pop(key, None)
-        config_path.write_text(json.dumps(config, indent=4) + "\n")
-
-
-class ColBERTCheckpointCallback(TrainerCallback):
-    def on_save(self, args, state, control, **kwargs):
-        del control, kwargs
-        sanitize_colbert(Path(args.output_dir) / f"checkpoint-{state.global_step}")
 
 
 def checkpoint_step(path: Path) -> int:
@@ -234,8 +244,6 @@ def main():
             args.document_prefix,
         )
     else:
-        from pylate import utils
-
         model = load_colbert(
             args.model,
             document_length=args.document_length,
@@ -243,15 +251,12 @@ def main():
             do_query_expansion=args.query_expansion,
             trust_remote_code=args.trust_remote_code,
         )
-        if not hasattr(model, "_model_config"):
-            model._model_config = model._get_model_config()
-        processor = utils.KDProcessing(
-            queries=query_data,
-            documents=document_data,
-            n_ways=args.candidates,
+        collator = ColBERTCollator(
+            model,
+            load_texts(queries, "query_id"),
+            load_texts(documents, "document_id"),
+            args.candidates,
         )
-        train.set_transform(processor.transform)
-        collator = utils.ColBERTCollator(tokenize_fn=model.tokenize)
 
     if args.gradient_checkpointing and args.architecture == "dense":
         backbone = model[0].auto_model
@@ -296,8 +301,6 @@ def main():
         gradient_checkpointing_kwargs={"use_reentrant": False},
     )
     callbacks = []
-    if args.architecture == "colbert":
-        callbacks.append(ColBERTCheckpointCallback())
     if rotating_checkpoints:
         callbacks.append(
             RotatingCheckpointCallback(
@@ -315,9 +318,6 @@ def main():
     )
 
     resume = args.resume_from_checkpoint
-    if args.architecture == "colbert":
-        for checkpoint in checkpoints.glob("checkpoint-*"):
-            sanitize_colbert(checkpoint)
     if resume == "latest":
         found = latest_checkpoint(
             checkpoints,
@@ -329,8 +329,6 @@ def main():
     if trainer.is_world_process_zero() and not args.skip_final_save:
         output = args.output / "model"
         trainer.save_model(str(output))
-        if args.architecture == "colbert":
-            sanitize_colbert(output)
         (args.output / "COMPLETE").write_text("complete\n")
         print(f"saved={output}")
 

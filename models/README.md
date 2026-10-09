@@ -7,7 +7,8 @@
   resumable sequential JSONL batches.
 - `embedding_dataset.py`: shared raw-float32 dataset writer and resume logic.
 - Snowflake Arctic Embed L v2.0 uses the generic SentenceTransformer loader.
-- `colbert.py`: PyLate ColBERT loader and fixed-length tokenization.
+- `colbert.py`: ColBERT model adapted from PyLate 1.4.0; loads PyLate
+  checkpoints and keeps their fixed-length tokenization.
 - `jina.py`: official Jina v4 retrieval adapter, eager-attention training, and
   adapter-only checkpoints.
 

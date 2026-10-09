@@ -1,12 +1,11 @@
 # Runtime tested on Python 3.12; not the original paper environment lock.
-# Known upstream security blockers are documented in DEPENDENCY_SECURITY.md.
+# Security fixes and the vendored ColBERT are described in DEPENDENCY_SECURITY.md.
 numpy==2.5.3
-torch==2.9.0
-torchvision==0.24.0
-transformers==4.56.2
-sentence-transformers==5.1.1
+torch==2.14.1
+torchvision==0.29.1
+transformers==5.19.0
+sentence-transformers==5.7.0
 datasets==5.0.1
-pylate==1.4.0
 safetensors==0.8.0
 matplotlib==3.11.2
 openai==3.14.1

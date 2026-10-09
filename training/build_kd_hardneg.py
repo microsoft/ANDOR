@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build hard-negative-aware PyLate KD training files for ANDOR.
+"""Build hard-negative-aware KD training files for ANDOR.
 
 Unlike ``build_kd_training.py`` (which samples RANDOM corpus docs as negatives),
 this miner draws each row's negatives from the query's *near-miss* bands:
@@ -15,7 +15,7 @@ query's relevance set evenly. Negative combinations are unique within a query.
 The g-1 pool requires every queried category to be present in the document, so
 its single miss is caused by non-acceptable values rather than category absence.
 
-Outputs (KDProcessing-ready):
+Outputs (KD format):
   queries.jsonl          : {"query_id", "text"}                (plain)
   queries_instruct.jsonl : {"query_id", "text"}                (instruction-prefixed, for Qwen)
   corpus.jsonl           : {"document_id", "text"}             (full corpus)

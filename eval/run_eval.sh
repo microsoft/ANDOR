@@ -7,7 +7,7 @@
 # chunks (encode -> score -> running ranking -> discard). Supports both scoring
 # regimes via --encoder:
 #   dense    single-vector dot product (Qwen, Jina-SV, any SentenceTransformer)
-#   colbert  multi-vector MaxSim       (GTE-ModernColBERT, any pylate ColBERT)
+#   colbert  multi-vector MaxSim       (GTE-ModernColBERT, any PyLate checkpoint)
 #   jina_v4_sv single-vector dot product (official Jina v4 retrieval output)
 #   jina_v4_mv multi-vector MaxSim       (official Jina v4 retrieval output)
 #   jina_mv  multi-vector MaxSim       (generic single-vector token embeddings)

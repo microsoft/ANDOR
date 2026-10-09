@@ -24,7 +24,7 @@ step for the normal GPU installation:
 
 ```bash
 python -m pip install --index-url https://download.pytorch.org/whl/cpu \
-  torch==2.9.0 torchvision==0.24.0
+  torch==2.14.1 torchvision==0.29.1
 ```
 
 Then install and check the requirements:
@@ -38,10 +38,13 @@ python -m pip check
 adapter/processor dependencies. It is not a reconstruction of the original
 paper environment. The command examples below assume this environment is active.
 
-The dependency stack still has known vulnerabilities blocked by PyLate's upstream
-version constraints. See [the dependency security review](DEPENDENCY_SECURITY.md)
-for affected packages, tested mitigations, and unresolved work. Do not load
-untrusted model repositories, local model directories, or checkpoints.
+The pinned torch, Transformers, and Sentence Transformers releases include the
+fixes for the repository's Dependabot alerts. PyLate is no longer a dependency;
+`models/colbert.py` adapts its ColBERT code and loads PyLate checkpoints. The
+official Jina v4 remote code does not yet load under Transformers 5, so the
+Jina v4 encoders and training are currently broken. See
+[the dependency security review](DEPENDENCY_SECURITY.md) for details. Do not
+load untrusted model repositories, local model directories, or checkpoints.
 
 ## Running the generators
 
@@ -139,10 +142,12 @@ The pinned requirements were installed in a clean Python 3.12 environment and
 checked with CPU PyTorch wheels. Verification covered generator validation,
 hard-negative preparation, numerical losses and ranking, stored-embedding
 evaluation, plotting, and one-step dense/ColBERT training plus save/reload and
-retrieval using a tiny local BERT model. API clients and Jina dependencies passed
-import checks. Full pretrained Jina execution, CUDA/distributed runs, and live
-OpenAI/Cohere requests were not tested; those require model weights, compatible
-hardware, and credentials. Jina training requires CUDA.
+retrieval using a tiny local BERT model. The adapted ColBERT matched PyLate 1.4.0
+on tiny BERT and GTE ModernColBERT. API clients passed import checks. The
+official Jina v4 model fails to load under Transformers 5.19.0 (see
+[the dependency security review](DEPENDENCY_SECURITY.md)). CUDA/distributed runs
+and live OpenAI/Cohere requests were not tested; those require compatible
+hardware and credentials. Jina training requires CUDA.
 
 Code release and the software license are pending CELA approval. The
 third-party attribution in [NOTICE.md](NOTICE.md) does not license the original

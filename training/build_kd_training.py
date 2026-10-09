@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build PyLate KD-format training files for the ANDOR dataset.
+"""Build KD-format training files for the ANDOR dataset.
 
 Given a queries JSONL, corpus JSONL, and a (graded) qrels TSV, this writes
 ``queries.jsonl``, ``corpus.jsonl``,
-and ``train.jsonl`` ready for ``pylate.utils.KDProcessing`` (consumed by both the
-ColBERT and Qwen fine-tuning scripts in this folder).
+and ``train.jsonl`` in PyLate's KD layout (consumed by both the ColBERT and Qwen
+fine-tuning scripts in this folder).
 
-Output schema (what KDProcessing expects):
+Output schema:
   queries.jsonl : {"query_id": <id>, "text": <text>}
   corpus.jsonl  : {"document_id": <id>, "text": <text>}
   train.jsonl   : {"query_id": <id>, "document_ids": [pos..., neg...],
@@ -14,8 +14,8 @@ Output schema (what KDProcessing expects):
 
 The ANDOR dataset has NO plain ``text`` field, so pick which field
 to embed with ``--text-field`` (default ``natural_text``; also ``structured_text``
-or ``compact_text``). The chosen field is written out as ``text`` so downstream
-KDProcessing works unchanged. Qrels are graded (grade 1/2); the positive grade is
+or ``compact_text``). The chosen field is written out as ``text`` so the fine-tuning
+collators work unchanged. Qrels are graded (grade 1/2); the positive grade is
 used verbatim as the KD target score, negatives get 0.0.
 """
 

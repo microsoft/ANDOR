@@ -1,129 +1,149 @@
 # Dependency security review
 
-Snapshot: 2026-10-08. This is a partial hardening change, **not a clean security
-assessment**. All nine reviewed Dependabot alerts remain unresolved in the
-retained research stack. Passing runtime tests does not remove those findings.
+Snapshot: 2026-10-09. Scope: the nine Dependabot alerts on this repository and a
+pip-audit of the tested environment.
 
-## Compatible changes
+## Summary
 
-- Pin `multidict==6.9.1` to avoid the vulnerable version selected by the earlier
-  environment ([GHSA-54p9-h82j-f925](https://github.com/advisories/GHSA-54p9-h82j-f925)).
-- Pin `PyJWT==2.15.1`, covering
+`requirements.txt` now pins torch 2.14.1, torchvision 0.29.1, Transformers
+5.19.0, and Sentence Transformers 5.7.0. Each is at or above the first patched
+version of every reviewed alert. PyLate was removed because no PyLate release
+allows these versions; the parts of its ColBERT code that ANDOR uses were
+adapted into this repository. A pip-audit of the resolved environment found no
+known vulnerabilities.
+
+The alerts close on GitHub only after this change reaches the default branch
+and Dependabot rescans it. None were dismissed.
+
+One known regression remains: the official Jina Embeddings v4 remote code does
+not load under Transformers 5. See [Jina Embeddings v4](#jina-embeddings-v4).
+
+## The nine alerts
+
+Severities and patched versions are the GitHub advisory fields on 2026-10-08,
+not an independent exploitability assessment.
+
+| Alert | Package | Severity | Advisory | First patched version | Pinned |
+| --- | --- | --- | --- | --- | --- |
+| #9 | sentence-transformers | Critical | [GHSA-jhr6-gm9c-rqjv](https://github.com/advisories/GHSA-jhr6-gm9c-rqjv) | 5.6.0 | 5.7.0 |
+| #8 | transformers | High | [GHSA-x9r9-c232-4q39](https://github.com/advisories/GHSA-x9r9-c232-4q39) | Not specified; affected <=5.8.1 | 5.19.0 |
+| #7 | transformers | High | [GHSA-xrqw-3rrv-vx5w](https://github.com/advisories/GHSA-xrqw-3rrv-vx5w) | 5.10.0 | 5.19.0 |
+| #6 | torch | Low | [GHSA-rrmf-rvhw-rf47](https://github.com/advisories/GHSA-rrmf-rvhw-rf47) | 2.13.0 | 2.14.1 |
+| #5 | transformers | High | [GHSA-fgcw-684q-jj6r](https://github.com/advisories/GHSA-fgcw-684q-jj6r) | 5.5.0 | 5.19.0 |
+| #4 | transformers | High | [GHSA-29pf-2h5f-8g72](https://github.com/advisories/GHSA-29pf-2h5f-8g72) | 5.3.0 | 5.19.0 |
+| #3 | torch | Low | [GHSA-qfhq-4f3w-5fph](https://github.com/advisories/GHSA-qfhq-4f3w-5fph) | 2.10.0 | 2.14.1 |
+| #2 | torch | Medium | [GHSA-vgrw-7cvw-pwgx](https://github.com/advisories/GHSA-vgrw-7cvw-pwgx) | 2.9.1 | 2.14.1 |
+| #1 | transformers | Medium | [GHSA-69w3-r845-3855](https://github.com/advisories/GHSA-69w3-r845-3855) | 5.0.0rc3 | 5.19.0 |
+
+Alert #8 lists versions >=4.49.0,<=5.8.1 as affected and has no first patched
+version; 5.19.0 is outside that range.
+
+## Why PyLate was removed
+
+[PyLate 1.4.0](https://pypi.org/pypi/pylate/1.4.0/json) requires Sentence
+Transformers 5.1.1, Transformers <=4.56.2, ujson 5.10.0, and fast-plaid
+>=1.2.4.260,<=1.3.0.290; those fast-plaid releases require torch 2.9.0. The
+latest release on 2026-10-08, [PyLate 1.6.0](https://pypi.org/pypi/pylate/1.6.0/json),
+still pins Sentence Transformers 5.3.0 and caps Transformers at 5.3.0.
+
+ANDOR used only PyLate's ColBERT model, tokenization, and scoring masks, not its
+PLAID index. That code is now adapted from PyLate 1.4.0 (MIT License; see
+[NOTICE.md](NOTICE.md)):
+
+- `models/colbert.py`: the ColBERT model on Sentence Transformers 5.7, with
+  PyLate's `[Q] `/`[D] ` prefixes, query expansion, punctuation skiplist, pad
+  token, fixed lengths, and per-token normalized `encode`. It loads existing
+  PyLate checkpoints and saves the same file layout and config keys.
+- `training/losses.py`: PyLate's KD MaxSim query and document masks.
+- `training/finetune.py`: a KD collator that replaces PyLate's `KDProcessing`.
+
+Removing PyLate also removes ujson, sqlitedict, and fast-plaid from the
+environment.
+
+## Retained transitive pins
+
+- `multidict==6.9.1` avoids
+  [GHSA-54p9-h82j-f925](https://github.com/advisories/GHSA-54p9-h82j-f925).
+- `PyJWT==2.15.1` covers
   [GHSA-42vr-xj54-vc7v](https://github.com/advisories/GHSA-42vr-xj54-vc7v) and
   [GHSA-x33g-cr3x-6449](https://github.com/advisories/GHSA-x33g-cr3x-6449).
-- Upgrade the installer to `pip>=26.2` in the installation instructions. The
-  earlier environment's pip 25.0.1 also had advisory findings; pip is installation
-  tooling, not an ANDOR runtime requirement.
+- The installation instructions upgrade the installer to `pip>=26.2`; pip
+  25.0.1 had advisory findings. pip is installation tooling, not an ANDOR
+  runtime requirement.
 
-The test environment resolved multidict 6.9.1, PyJWT 2.15.1, and pip 26.2.1.
-The updated scan reported no findings for those three versions. No model,
-tokenization, loss, query text, or saved result table was changed.
+## Dependency audit
 
-## Why the Dependabot updates cannot simply be merged
+A clean Python 3.12.12 CPU environment installed `requirements.txt` and passed
+`pip check`. pip-audit then checked all 121 installed packages, including pip
+and the audit tool's own dependencies, with no skips. The CPU PyTorch wheels
+carry a `+cpu` local version suffix, which PyPI advisory lookups skip, so the
+suffix was removed in the audit inventory only. Result: no known
+vulnerabilities. The previous stack had 21 distinct advisory IDs across torch,
+Transformers, Sentence Transformers, ujson, and sqlitedict.
 
-The published [PyLate 1.4.0 package metadata](https://pypi.org/pypi/pylate/1.4.0/json)
-requires Sentence Transformers 5.1.1, Transformers <=4.56.2, ujson 5.10.0, and
-fast-plaid >=1.2.4.260,<=1.3.0.290. Its supported fast-plaid versions in turn
-require older PyTorch releases; the installed
-[fast-plaid 1.3.0.290](https://pypi.org/pypi/fast-plaid/1.3.0.290/json)
-requires torch 2.9.0.
+## Verification
 
-A clean resolution attempt with torch 2.13.0 and matching torchvision 0.28.0
-failed because of that fast-plaid constraint. The incompatible pins were not
-retained. Upgrading only Transformers or Sentence Transformers also contradicts
-PyLate's declared requirements.
+The adapted ColBERT was compared with PyLate 1.4.0 on its original stack (torch
+2.9.0, Transformers 4.56.2, Sentence Transformers 5.1.1), using the same inputs,
+seeds, and offline weights:
 
-The latest [PyLate 1.6.0 metadata](https://pypi.org/pypi/pylate/1.6.0/json), checked
-on the snapshot date, still pins Sentence Transformers 5.3.0 and caps Transformers
-at 5.3.0. It therefore does not solve all the alerts either. PyLate 1.0.0 has
-broader dependency metadata but lacks the query-expansion and scoring-mask APIs
-used here; it is not a drop-in replacement.
+- Tiny BERT ColBERT, with and without query expansion: config attributes, token
+  IDs and masks, query and document encodings, the grouped retrieval loss with
+  normalized and unnormalized scores, and Dense and embedding gradients were
+  bit-identical.
+- `lightonai/GTE-ModernColBERT-v1` in three query-length and expansion
+  settings: attributes, token IDs, and masks were identical. Encodings differed
+  by at most 5.3e-7, losses by at most 2e-6, and gradients by at most 1e-5
+  (normalized scores) and 2e-4 (unnormalized scores) relative. These are
+  floating-point differences from the newer torch and Transformers kernels.
 
-Do not bypass the resolver with `--no-deps` when installing this runtime, edit
-installed package metadata to conceal the conflict, or dismiss these alerts
-merely because an affected API is not directly called by ANDOR.
+The repository regression suite passed all 30 check groups on the new stack:
 
-## The nine reviewed alerts
+- Syntax checks for the 23 Python files and 33 shell scripts, CLI help, and
+  runtime imports.
+- Numerical checks for losses and gradients, MaxSim, embedding serialization,
+  resume, ranking merges, and metrics.
+- Tiny dense and ColBERT training to step 2 with checkpoint resume and reload,
+  then exhaustive retrieval (recall@4 = 1).
+- Saved ColBERT models and checkpoints keep PyLate's Dense module type and
+  config. A checkpoint written by PyLate 1.4.0 loads, re-saves, and reloads with
+  identical encodings.
+- Generator validation, hard-negative preparation, and regeneration of 186 plot
+  files.
 
-Every row below remains unresolved. Severities and fixed versions are the
-GitHub advisory fields at the snapshot date, not an independent exploitability
-assessment.
+Not exercised: CUDA and distributed training, full pretrained Qwen and Snowflake
+models, live OpenAI and Cohere requests, and reproduction of the paper results.
 
-| Alert | Package | Severity | Advisory | First patched version |
-| --- | --- | --- | --- | --- |
-| #9 | sentence-transformers | Critical | [GHSA-jhr6-gm9c-rqjv](https://github.com/advisories/GHSA-jhr6-gm9c-rqjv) | 5.6.0 |
-| #8 | transformers | High | [GHSA-x9r9-c232-4q39](https://github.com/advisories/GHSA-x9r9-c232-4q39) | Not specified in the alert |
-| #7 | transformers | High | [GHSA-xrqw-3rrv-vx5w](https://github.com/advisories/GHSA-xrqw-3rrv-vx5w) | 5.10.0 |
-| #6 | torch | Low | [GHSA-rrmf-rvhw-rf47](https://github.com/advisories/GHSA-rrmf-rvhw-rf47) | 2.13.0 |
-| #5 | transformers | High | [GHSA-fgcw-684q-jj6r](https://github.com/advisories/GHSA-fgcw-684q-jj6r) | 5.5.0 |
-| #4 | transformers | High | [GHSA-29pf-2h5f-8g72](https://github.com/advisories/GHSA-29pf-2h5f-8g72) | 5.3.0 |
-| #3 | torch | Low | [GHSA-qfhq-4f3w-5fph](https://github.com/advisories/GHSA-qfhq-4f3w-5fph) | 2.10.0 |
-| #2 | torch | Medium | [GHSA-vgrw-7cvw-pwgx](https://github.com/advisories/GHSA-vgrw-7cvw-pwgx) | 2.9.1 |
-| #1 | transformers | Medium | [GHSA-69w3-r845-3855](https://github.com/advisories/GHSA-69w3-r845-3855) | 5.0.0rc3 |
+## Behavior changes
 
-For #8, the alert lists versions >=4.49.0,<=5.8.1 as affected and references an
-[upstream patch](https://github.com/huggingface/transformers/commit/cbc1651a032b923da7f4b44b3d0e6f68e6ba6b55).
-The empty first-patched-version field does not prove that no patch exists. A
-future upgrade must verify that its selected release contains that patch.
+- New ColBERT checkpoints record Sentence Transformers 5.7's Transformer module
+  path in `modules.json`, so PyLate 1.4.0 with Sentence Transformers 5.1.1
+  cannot load them. Existing PyLate checkpoints load in the new code.
+- The ColBERT KD collator raises `KeyError` for a document ID missing from the
+  corpus instead of encoding an empty string.
+- ColBERT training batches no longer carry the unused KD `scores` column.
+- `ColBERT.encode` accepts only texts, `is_query`, `batch_size`, and `device`,
+  and returns a list of per-text token tensors.
 
-For #1, the described unsafe checkpoint path also requires torch<2.6; the
-retained torch 2.9.0 does not meet that condition. That is a reachability caveat,
-not a change to the vulnerable Transformers version or the alert's status.
+## Jina Embeddings v4
 
-## Broader dependency audit
+`models/jina.py` loads `jinaai/jina-embeddings-v4` with
+`trust_remote_code=True`. Its `qwen2_5_vl.py` targets Transformers 4.x (the
+model card requires `transformers>=4.52.0`) and looks up
+`ROPE_INIT_FUNCTIONS["default"]`, which Transformers 5 removed. On 2026-10-09,
+`load_v4("jinaai/jina-embeddings-v4")` loaded and encoded under Transformers
+4.56.2 but failed with `KeyError: 'default'` under 5.19.0. Revision 853c867 was
+the latest on the Hub.
 
-The resolved CPU environment was also audited with pip-audit, including its
-transitive dependencies and installer. The official PyTorch wheels have `+cpu`
-local version suffixes, which a direct PyPI audit skipped. Those suffixes were
-removed **only in the audit inventory**, not in installed package metadata, to
-query the corresponding public-version advisories. All 89 installed packages
-were then included without skips. Duplicate advisory IDs were counted once.
+This breaks the `jina_v4`, `jina_v4_sv`, and `jina_v4_mv` encoders in
+`eval/eval_recall.py` and `training/jina_finetune.py`. The `jina_mv` encoder
+was not tested. Saved results are unaffected. Pinning Transformers 4.x for Jina
+would bring back alerts #1, #4, #5, #7, and #8. A fix needs either a Jina
+release for Transformers 5 or a local port of the Jina v4 wrapper onto
+Transformers' native Qwen2.5-VL, checked against Transformers 4.56.2 outputs.
 
-The hardened environment still has 21 distinct advisory IDs across five
-packages: torch (5), Transformers (10), Sentence Transformers (1), ujson (4),
-and sqlitedict (1). This count is broader than the nine repository Dependabot
-alerts and is not a count of demonstrated exploits in ANDOR. The additional
-findings also need triage; ujson is pinned by PyLate, and the scan lists no fixed
-sqlitedict release. The audit exits nonzero, as it should; no findings were
-suppressed.
+## Remaining risk
 
-## Local verification
-
-A separate Python 3.12.12 CPU environment installed the retained requirements
-with the two new security pins and passed `pip check`. Verification on the
-snapshot date completed 28 check groups, including:
-
-- Syntax checks for all 23 tracked Python files and 33 shell scripts; 11 CLI
-  help checks; runtime, Jina processor, and API adapter imports.
-- Sixteen numerical/artifact checks covering losses and gradients, MaxSim,
-  embedding serialization and interrupted resume, ranking merges, and metrics.
-- Actual tiny-BERT dense and ColBERT training, checkpoint save/resume to step 2,
-  model reload, and exhaustive retrieval over the four-document test fixture.
-- Offline generator validation and hard-negative preparation on a 500-document
-  smoke corpus; regeneration of 186 plot files, including 31 PDFs.
-
-These are local regression checks, not a reproduction of the paper results or
-an exploitability assessment. Full pretrained ModernColBERT/Jina/Qwen/Snowflake,
-CUDA/distributed training, and live embedding APIs were not exercised. The
-machine had no usable NVIDIA driver; no remote jobs or paid API calls were run.
-
-## Work required for a complete fix
-
-Use an upstream PyLate release, or an explicitly maintained patch, that supports
-patched core libraries and removes or updates its incompatible indexing
-dependencies. ANDOR's exhaustive evaluator does not use the fast-plaid index,
-but the dependency cannot be removed merely by deleting it from ANDOR's
-requirements: it is imposed by PyLate's package metadata.
-
-That change needs regression checks for ColBERT token IDs, query expansion,
-document masks, MaxSim values and gradients, checkpoint save/reload/resume, and
-the actual ModernColBERT and Jina model paths. Preserve the paper's protocol;
-do not replace model behavior just to satisfy dependency resolution. Re-run the
-complete dependency audit afterwards, including ujson and sqlitedict.
-
-Until then, do not treat this environment as safe for untrusted model
-repositories, local model directories, checkpoints, or serialized indexes.
-`trust_remote_code=False` is not a sufficient boundary for the affected
-Sentence Transformers local-directory vulnerability. The current Jina loader
-also explicitly enables remote model code. Keeping the GitHub repository
-private does not mitigate execution-time dependency vulnerabilities.
+The pins cover published advisories only. Do not load untrusted model
+repositories, local model directories, or checkpoints: model loading can execute
+code, and the Jina loader explicitly enables remote model code.
