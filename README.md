@@ -35,14 +35,15 @@ python -m pip check
 ```
 
 `requirements.txt` pins the tested runtime, including the trainer and Jina v4
-adapter/processor dependencies. It is not a reconstruction of the original
+adapter dependencies. It is not a reconstruction of the original
 paper environment. The command examples below assume this environment is active.
 
 The pinned torch, Transformers, and Sentence Transformers releases include the
 fixes for the repository's Dependabot alerts. PyLate is no longer a dependency;
 `models/colbert.py` adapts its ColBERT code and loads PyLate checkpoints. The
-official Jina v4 remote code does not yet load under Transformers 5, so the
-Jina v4 encoders and training are currently broken. See
+official Jina v4 remote code does not load under Transformers 5, so
+`models/jina.py` runs Jina v4 on Transformers' native Qwen2.5-VL at a pinned
+model revision without executing code from the Hub. See
 [the dependency security review](DEPENDENCY_SECURITY.md) for details. Do not
 load untrusted model repositories, local model directories, or checkpoints.
 
@@ -138,16 +139,19 @@ environments remain ignored.
 
 ## Verification and release status
 
-The pinned requirements were installed in a clean Python 3.12 environment and
-checked with CPU PyTorch wheels. Verification covered generator validation,
-hard-negative preparation, numerical losses and ranking, stored-embedding
-evaluation, plotting, and one-step dense/ColBERT training plus save/reload and
-retrieval using a tiny local BERT model. The adapted ColBERT matched PyLate 1.4.0
-on tiny BERT and GTE ModernColBERT. API clients passed import checks. The
-official Jina v4 model fails to load under Transformers 5.19.0 (see
-[the dependency security review](DEPENDENCY_SECURITY.md)). CUDA/distributed runs
-and live OpenAI/Cohere requests were not tested; those require compatible
-hardware and credentials. Jina training requires CUDA.
+The pinned requirements were installed in clean Python 3.12 environments with
+the CPU wheels and with the default CUDA 13.0 wheels. Verification covered
+generator validation, hard-negative preparation, numerical losses and ranking,
+stored-embedding evaluation, plotting, and dense/ColBERT training to step 2
+with resume, reload, and retrieval using a tiny local BERT model, on CPU and on
+one NVIDIA A100. The adapted ColBERT matched PyLate 1.4.0 on tiny BERT and GTE
+ModernColBERT. The Jina v4 port matched Jina's remote code bit for bit on CPU,
+and on the GPU with the same torch version. On the A100 it trained, resumed,
+and evaluated Jina adapters (see
+[the dependency security review](DEPENDENCY_SECURITY.md#jina-embeddings-v4)).
+API clients passed import checks. Multi-GPU runs and live OpenAI/Cohere
+requests were not tested; those require more hardware and credentials. Jina
+training requires CUDA.
 
 Code release and the software license are pending CELA approval. The
 third-party attribution in [NOTICE.md](NOTICE.md) does not license the original

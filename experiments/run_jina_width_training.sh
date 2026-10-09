@@ -207,10 +207,9 @@ PY
 {
   echo "Preparing the Jina v4 base-model cache before distributed training."
   PYTHONPATH="$ROOT/models" "$PY" - <<'PY'
-from huggingface_hub import snapshot_download
-from jina import BASE_MODEL
+from jina import model_path
 
-snapshot_download(BASE_MODEL, local_files_only=True)
+model_path()
 PY
 } >>"$LOG" 2>&1
 

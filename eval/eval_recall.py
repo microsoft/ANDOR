@@ -273,27 +273,20 @@ def encode_jina_mv(model, texts: list[str], *, batch_size: int, max_length: int,
 
 
 def encode_jina_v4(model, texts: list[str], *, is_query: bool, batch_size: int,
-                   max_length: int, multivector: bool,
-                   task: str = "retrieval"):
+                   max_length: int, multivector: bool):
     """Official jina-embeddings-v4 single- or multi-vector encoding.
 
     The model applies the retrieval adapter, Query:/Passage: prefixes, mean
     pooling for 2048-D SV output, and the 128-D projector for MV output.
     """
-    prompt_name = "query" if is_query else "passage"
     with torch.inference_mode():
-        embeddings = model.encode_text(
-            texts=texts,
-            task=task,
-            prompt_name=prompt_name,
-            max_length=max_length if max_length else 32768,
+        return model.encode(
+            texts,
+            is_query=is_query,
             batch_size=max(batch_size, 1),
-            return_multivector=multivector,
+            max_length=max_length if max_length else 32768,
+            multivector=multivector,
         )
-    if torch.is_tensor(embeddings):
-        return embeddings
-    embeddings = [emb if torch.is_tensor(emb) else torch.as_tensor(emb) for emb in embeddings]
-    return embeddings if multivector else torch.stack(embeddings)
 
 
 # ---------------------------------------------------------------------------

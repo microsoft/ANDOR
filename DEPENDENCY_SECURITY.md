@@ -15,8 +15,9 @@ known vulnerabilities.
 The alerts close on GitHub only after this change reaches the default branch
 and Dependabot rescans it. None were dismissed.
 
-One known regression remains: the official Jina Embeddings v4 remote code does
-not load under Transformers 5. See [Jina Embeddings v4](#jina-embeddings-v4).
+The official Jina Embeddings v4 remote code does not load under Transformers 5,
+so `models/jina.py` now runs the model on Transformers' native Qwen2.5-VL
+without remote code. See [Jina Embeddings v4](#jina-embeddings-v4).
 
 ## The nine alerts
 
@@ -81,6 +82,12 @@ suffix was removed in the audit inventory only. Result: no known
 vulnerabilities. The previous stack had 21 distinct advisory IDs across torch,
 Transformers, Sentence Transformers, ujson, and sqlitedict.
 
+On Linux, the default PyPI torch 2.14.1 wheel uses CUDA 13.0. An environment
+with those wheels passed `pip check`, and none of its 109 packages, including
+the NVIDIA CUDA libraries and Triton, had known vulnerabilities. pip-audit
+checked 106 packages and omitted pip, setuptools, and packaging from the
+requirements file, so those three versions were checked directly in OSV.
+
 ## Verification
 
 The adapted ColBERT was compared with PyLate 1.4.0 on its original stack (torch
@@ -111,8 +118,11 @@ The repository regression suite passed all 30 check groups on the new stack:
 - Generator validation, hard-negative preparation, and regeneration of 186 plot
   files.
 
-Not exercised: CUDA and distributed training, full pretrained Qwen and Snowflake
-models, live OpenAI and Cohere requests, and reproduction of the paper results.
+The suite also passed all 30 check groups on one NVIDIA A100 with the CUDA 13.0
+wheels, with dense and ColBERT training and evaluation on the GPU.
+
+Not exercised: multi-GPU training, full pretrained Qwen and Snowflake models,
+live OpenAI and Cohere requests, and reproduction of the paper results.
 
 ## Behavior changes
 
@@ -127,23 +137,81 @@ models, live OpenAI and Cohere requests, and reproduction of the paper results.
 
 ## Jina Embeddings v4
 
-`models/jina.py` loads `jinaai/jina-embeddings-v4` with
-`trust_remote_code=True`. Its `qwen2_5_vl.py` targets Transformers 4.x (the
-model card requires `transformers>=4.52.0`) and looks up
-`ROPE_INIT_FUNCTIONS["default"]`, which Transformers 5 removed. On 2026-10-09,
-`load_v4("jinaai/jina-embeddings-v4")` loaded and encoded under Transformers
-4.56.2 but failed with `KeyError: 'default'` under 5.19.0. Revision 853c867 was
-the latest on the Hub.
+Jina's remote `qwen2_5_vl.py` targets Transformers 4.x (the model card requires
+`transformers>=4.52.0`) and looks up `ROPE_INIT_FUNCTIONS["default"]`, which
+Transformers 5 removed. On 2026-10-09, loading it with `trust_remote_code=True`
+worked under Transformers 4.56.2 and failed with `KeyError: 'default'` under
+5.19.0.
 
-This breaks the `jina_v4`, `jina_v4_sv`, and `jina_v4_mv` encoders in
-`eval/eval_recall.py` and `training/jina_finetune.py`. The `jina_mv` encoder
-was not tested. Saved results are unaffected. Pinning Transformers 4.x for Jina
-would bring back alerts #1, #4, #5, #7, and #8. A fix needs either a Jina
-release for Transformers 5 or a local port of the Jina v4 wrapper onto
-Transformers' native Qwen2.5-VL, checked against Transformers 4.56.2 outputs.
+`models/jina.py` now ports the text path of that code and runs no code from the
+Hub. It loads revision 853c867 of `jinaai/jina-embeddings-v4`, the latest on
+2026-10-09:
+
+- The backbone is Transformers' `Qwen2_5_VLForConditionalGeneration`. Every
+  backbone weight loads with no missing or mismatched keys.
+- The 128-dimensional multi-vector projector is read from the same checkpoint.
+- PEFT applies the retrieval LoRA adapter from the repository's `adapters/`
+  directory, and the loader checks that every adapter key matches.
+- The tokenizer is the native `Qwen2Tokenizer`.
+- Position IDs, the `Query: ` and `Passage: ` prefixes, mean pooling for the
+  2048-dimensional single vector, and normalized 128-dimensional token
+  projections follow the remote code's text path. Image inputs are not
+  supported; ANDOR uses text only.
+
+Fine-tuned adapters keep the remote code's parameter names, so checkpoints that
+`training/jina_finetune.py` saved before this change still load. The cache
+warm-up steps in `experiments/run_jina_width_training.sh` and
+`experiments/eval_width_sweep_family_checkpoints.sh` download the pinned
+revision, and the offline jobs that follow reuse it.
+
+With the pinned PEFT 0.21.0, the remote loader reported all 1518 keys of the
+official adapter file as missing: the file names them like
+`lora_A.retrieval.weight`, while the remote model expects
+`lora_A.default.retrieval.weight`. All 253 retrieval LoRA B matrices therefore
+kept their zero initialization, so the official retrieval adapter had no
+effect. Zero-shot Jina runs on that stack used the model without it, and
+fine-tuning started from a fresh adapter. Saved fine-tuned adapters were still
+evaluated as trained, because the loader copies their weights explicitly. The
+port loads the official adapter. Whether the paper runs were affected was not
+determined; their environment was not recorded.
+
+Verification on 2026-10-09 used offline weights at revision 853c867, with the
+official retrieval adapter applied explicitly to both implementations:
+
+- Token IDs and attention masks matched Transformers 4.56.2's
+  `Qwen2TokenizerFast` on six texts, including empty, non-Latin, and truncated
+  inputs, for both prefixes and both padding modes.
+- On CPU, the port and the remote code on the previous stack (torch 2.9.0,
+  Transformers 4.56.2, PEFT 0.21.0) gave bit-identical single- and
+  multi-vector query and document embeddings and joint loss components. Both
+  train the same 506 adapter tensors and save the same adapter keys. An adapter
+  saved by the remote-code trainer reloads in the port with identical
+  embeddings.
+- On an NVIDIA A100 with torch 2.9.0 (CUDA 12.8), the same comparison was
+  bit-identical. `eval/run_eval.sh` also gave identical full-corpus rankings,
+  scores, and metrics for `jina_v4_sv` and `jina_v4_mv` on a fine-tuned smoke
+  checkpoint.
+- With the pinned torch 2.14.1 (CUDA 13.0) on the same GPU, bf16 kernel
+  changes shift outputs slightly. Document embeddings kept cosine similarity
+  of at least 0.9995 with the previous stack. Multi-vector MaxSim scores, up to
+  about 101, moved by at most 0.41, and single-vector scores by at most 0.003.
+  Near-tied documents can swap ranks: on the eight-query smoke split,
+  multi-vector recall@5 changed from 0.0625 to 0 and recall@50 from 0.875 to
+  0.9375. Results therefore do not reproduce bit for bit across torch
+  versions. The remote code's own CPU and GPU outputs differ more (minimum
+  token cosine 0.9964).
+- On the pinned CUDA stack, `experiments/smoke_jina_width_sweep.sh` trained
+  single- and multi-vector adapters for one step. Joint training ran two
+  steps, and resuming from its step-1 checkpoint gave a final adapter within
+  9e-6 of the uninterrupted run. Both Jina encoders evaluated the resumed
+  checkpoint.
+
+Not verified: multi-GPU Jina training and evaluation. The `jina_mv` encoder in
+`eval/eval_recall.py` is a generic Sentence Transformers path and was not
+tested.
 
 ## Remaining risk
 
 The pins cover published advisories only. Do not load untrusted model
 repositories, local model directories, or checkpoints: model loading can execute
-code, and the Jina loader explicitly enables remote model code.
+code.

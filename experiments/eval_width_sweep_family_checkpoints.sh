@@ -135,12 +135,10 @@ set_worker() {
 
 warm_jina_cache() {
   echo "Preparing the Jina v4 base-model cache before concurrent evaluation."
-  HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
-    PYTHONPATH="$ROOT/models" "$PY" - <<'PY'
-from huggingface_hub import snapshot_download
-from jina import BASE_MODEL
+  PYTHONPATH="$ROOT/models" "$PY" - <<'PY'
+from jina import model_path
 
-snapshot_download(BASE_MODEL, local_files_only=True)
+model_path()
 PY
 }
 
