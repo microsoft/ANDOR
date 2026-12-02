@@ -137,7 +137,7 @@ python eval/plot_width_sweep_reports.py
 Generated datasets, embeddings, rankings, checkpoints, plots, and local Python
 environments remain ignored.
 
-## Verification and release status
+## Verification
 
 The pinned requirements were installed in clean Python 3.12 environments with
 the CPU wheels and with the default CUDA 13.0 wheels. Verification covered
@@ -153,10 +153,26 @@ API clients passed import checks. Multi-GPU runs and live OpenAI/Cohere
 requests were not tested; those require more hardware and credentials. Jina
 training requires CUDA.
 
-Code release and the software license are pending CELA approval. The
-third-party attribution in [NOTICE.md](NOTICE.md) does not license the original
-ANDOR code. Exact model revisions and the paper environment lock still need to
-be recorded before archival release.
+## License
 
-See [SUPPORT.md](SUPPORT.md), [SECURITY.md](SECURITY.md), and
-[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for project participation and reporting.
+The code is licensed under the [MIT License](LICENSE). The ANDOR dataset and the
+result tables in [results/reports](results/reports) are licensed under the
+[Community Data License Agreement - Permissive, Version 2.0](LICENSE-DATA).
+Third-party material and its licenses are listed in [NOTICE.md](NOTICE.md).
+
+## Contributing
+
+This project welcomes contributions and suggestions; see
+[CONTRIBUTING.md](CONTRIBUTING.md). This project has adopted the
+[Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
+For help, see [SUPPORT.md](SUPPORT.md). Report security vulnerabilities
+privately as described in [SECURITY.md](SECURITY.md), not in public issues.
+
+## Trademarks
+
+This project may contain trademarks or logos for projects, products, or
+services. Authorized use of Microsoft trademarks or logos is subject to and must
+follow [Microsoft's Trademark & Brand Guidelines](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks/usage/general).
+Use of Microsoft trademarks or logos in modified versions of this project must
+not cause confusion or imply Microsoft sponsorship. Any use of third-party
+trademarks or logos are subject to those third-party's policies.

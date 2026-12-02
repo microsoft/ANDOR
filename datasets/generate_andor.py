@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """ANDOR generator (Variant A / Variant B).
 
 Design:

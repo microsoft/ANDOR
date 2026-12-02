@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Fixed 20x20 category/value vocabulary for ANDOR.
 
 Auto-generated from the ANDOR spec. Do not edit by hand; regenerate

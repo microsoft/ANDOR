@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Qwen dense retriever."""
 
 from sentence_transformers import SentenceTransformer

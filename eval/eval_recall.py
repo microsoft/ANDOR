@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """One-stop distributed streaming retrieval evaluator for ANDOR.
 
 Computes recall@k, nDCG@k (graded), and MRR at the largest requested

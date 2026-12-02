@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Shared per-rank ranking IO and full-ranking CSV merge."""
 
 from __future__ import annotations

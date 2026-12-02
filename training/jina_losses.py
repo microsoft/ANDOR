@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Jina v4 retrieval losses over grouped candidates."""
 
 import torch

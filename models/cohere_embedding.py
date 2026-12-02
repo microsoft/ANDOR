@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Inference-only Cohere ``embed-v-4-0`` text embeddings via Azure AI.
 
 HTTP, authentication, and retry handling use the Python standard library.

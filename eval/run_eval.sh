@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 # One-stop streaming retrieval eval entrypoint for ANDOR experiments.
 #
 # Given a BEIR-style dataset (queries.jsonl, corpus/documents.jsonl, qrels.tsv) and

@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Validate a generated ANDOR composition-mode directory.
 
 Checks invariants against the *written* files (not in-memory state), by

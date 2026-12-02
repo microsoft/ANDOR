@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Hard-negative injection for ANDOR.
 
 The base generator produces distractors purely at random, so almost no document

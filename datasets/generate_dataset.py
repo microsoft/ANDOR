@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """ANDOR composition-mode dataset generator.
 
 Builds an ANDOR facet-coverage retrieval benchmark. The generator is fully

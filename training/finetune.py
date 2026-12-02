@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Fine-tune dense or ColBERT retrievers on grouped KD rows."""
 
 import argparse

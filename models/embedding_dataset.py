@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Resumable sequential embedding of a JSONL dataset into raw float32 arrays."""
 
 from __future__ import annotations

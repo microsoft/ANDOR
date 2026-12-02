@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Official Jina Embeddings v4 retrieval model.
 
 Ports the text path of Jina's remote code, which does not load under

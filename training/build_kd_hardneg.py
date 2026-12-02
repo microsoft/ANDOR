@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Build hard-negative-aware KD training files for ANDOR.
 
 Unlike ``build_kd_training.py`` (which samples RANDOM corpus docs as negatives),

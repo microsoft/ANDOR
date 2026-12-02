@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Grouped retrieval losses shared by dense and ColBERT models."""
 
 import torch

@@ -1,8 +1,9 @@
 # NOTICES
 
-This repository and the ANDOR dataset incorporate material as described below.
-These third-party notices do not select an outbound license for the original
-ANDOR code or dataset; that decision remains pending CELA review.
+This repository and the ANDOR dataset incorporate third-party material as
+described below. ANDOR's own code is licensed under the [MIT License](LICENSE)
+and the ANDOR dataset under the [Community Data License Agreement - Permissive,
+Version 2.0](LICENSE-DATA).
 
 ## LIMIT benchmark — fictional shopper-name components
 
@@ -42,11 +43,9 @@ Creative Commons Attribution 4.0 International License.
 - [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
 - [Creative Commons Attribution 4.0 International License (CC-BY 4.0)](https://creativecommons.org/licenses/by/4.0/legalcode)
 
-Both upstream license notices are recorded here because the pre-publication
-review identified differing license statements across the upstream sources.
-This notice preserves the upstream copyright and attribution and describes the
-changes below; it does not determine which license governs the incorporated
-material or certify that release review is complete.
+Both upstream license notices are recorded here because the upstream sources
+state LIMIT's license differently (see below). This notice preserves the
+upstream copyright and attribution and describes the changes below.
 
 ### Indication of changes
 
@@ -67,11 +66,9 @@ The LIMIT repository states that it is not an official Google product and that
 materials distributed under Apache 2.0 or CC-BY are provided on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
-### Note to CELA reviewers — upstream license ambiguity
+### Upstream license statements
 
-The supplied pre-publication review records the following upstream statements:
-
-| Source | License statement recorded in the review |
+| Source | License statement |
 | --- | --- |
 | GitHub README | Apache-2.0 for software; CC-BY-4.0 for all other materials |
 | Repository LICENSE file | Apache-2.0; no separate CC-BY file |
@@ -79,12 +76,8 @@ The supplied pre-publication review records the following upstream statements:
 | Hugging Face `orionweller/LIMIT-small` | `apache-2.0` |
 | MTEB task metadata | `apache-2.0` for both |
 
-The applicable reading, corresponding full third-party license text files, and
-outbound ANDOR licenses remain subject to CELA's determination. This repository
-currently provides the license links above, not bundled full license texts.
-
-The review also notes that LIMIT's generation notebook obtains names from two
-third-party GitHub Gists with no license stated. ANDOR does not use those Gists
+LIMIT's generation notebook obtains names from two third-party GitHub Gists
+with no license stated. ANDOR does not use those Gists
 or execute their code. Its dataset generators perform no network fetches: they
 take name components only from the user-supplied local published LIMIT corpus.
 This statement concerns dataset generation, not the separate model-loading
@@ -152,3 +145,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Jina Embeddings v4: ported text path
+
+`models/jina.py` reimplements the text-embedding path of
+[Jina Embeddings v4](https://huggingface.co/jinaai/jina-embeddings-v4) by Jina AI
+on Transformers' native Qwen2.5-VL model, following Jina's reference code at
+revision `853c867b65b749f3c3c72a06868140d842e04f06`: query and passage
+prefixes, text position IDs, mean pooling for single-vector embeddings, and the
+projection, normalization, and padding masks for multi-vector embeddings. No
+Jina source files or model weights are redistributed. The weights are
+downloaded from Hugging Face and remain subject to Jina AI's
+[license](https://huggingface.co/jinaai/jina-embeddings-v4/blob/853c867b65b749f3c3c72a06868140d842e04f06/LICENSE).

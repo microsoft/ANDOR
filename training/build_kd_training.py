@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Build KD-format training files for the ANDOR dataset.
 
 Given a queries JSONL, corpus JSONL, and a (graded) qrels TSV, this writes

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Render width-sweep plots from the markdown reports in results/reports.
 
 Zero-shot plots use test width on the x-axis because zero-shot models have no

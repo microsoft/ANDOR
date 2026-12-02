@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """Sequential batches through an OpenAI-compatible embeddings endpoint."""
 
 import argparse

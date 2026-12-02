@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
 """ColBERT retriever on Sentence Transformers.
 
 Adapted from PyLate 1.4.0 (LightOn, MIT License) so ANDOR can run on current
