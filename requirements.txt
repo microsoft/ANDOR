@@ -3,7 +3,7 @@
 numpy==2.5.3
 torch==2.14.1
 torchvision==0.29.1
-transformers==5.19.0
+transformers==5.25.0
 sentence-transformers==5.7.0
 datasets==5.0.1
 safetensors==0.8.0
